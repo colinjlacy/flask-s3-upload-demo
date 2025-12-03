@@ -1,0 +1,201 @@
+openapi: 3.1.0
+info:
+  title: CSV to S3 Upload Service
+  description: Service to validate and upload CSV files to S3
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Returns the health status of the service
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+
+  /upload:
+    post:
+      summary: Upload CSV file
+      description: Validate and upload a CSV file to S3
+      operationId: uploadCsv
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: file_type
+          in: query
+          required: true
+          description: Type of CSV file being uploaded
+          schema:
+            type: string
+            enum:
+              - device_inventory
+              - network_config
+              - user_list
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: CSV file to upload
+      responses:
+        '201':
+          description: File uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSuccess'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingFileType:
+                  summary: Missing file_type parameter
+                  value:
+                    error: "Missing required query parameter: file_type"
+                invalidFileType:
+                  summary: Invalid file_type
+                  value:
+                    error: "Invalid file_type: unknown"
+                    valid_types:
+                      - device_inventory
+                      - network_config
+                      - user_list
+                noFile:
+                  summary: No file provided
+                  value:
+                    error: "No file provided"
+                notCsv:
+                  summary: Not a CSV file
+                  value:
+                    error: "File must be a CSV"
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingAuth:
+                  summary: Missing authorization header
+                  value:
+                    error: "Missing Authorization header"
+                invalidAuth:
+                  summary: Invalid authorization format
+                  value:
+                    error: "Invalid Authorization header format"
+        '413':
+          description: File too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "File size exceeds maximum allowed (10MB)"
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "S3 upload failed: Connection refused"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Bearer token authentication (validated externally)
+
+  schemas:
+    UploadSuccess:
+      type: object
+      required:
+        - message
+        - bytes_processed
+        - s3_url
+      properties:
+        message:
+          type: string
+          example: File uploaded successfully
+        bytes_processed:
+          type: integer
+          example: 1024
+        s3_url:
+          type: string
+          example: s3://my-bucket/device_inventory/20231201120000_devices.csv
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+        valid_types:
+          type: array
+          items:
+            type: string
+
+    ValidationError:
+      type: object
+      required:
+        - error
+        - validation_errors
+      properties:
+        error:
+          type: string
+          example: Validation failed
+        validation_errors:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+                nullable: true
+                description: Row number where error occurred (1-indexed, null if not applicable)
+              column:
+                type: string
+                nullable: true
+                description: Column name where error occurred (null if not applicable)
+              message:
+                type: string
+                description: Error message
+          example:
+            - row: 5
+              column: email
+              message: Invalid email format
+            - row: 12
+              column: ip_address
+              message: Invalid IP address
+
