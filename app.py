@@ -37,7 +37,7 @@ def health_check():
 
 
 @app.route("/upload", methods=["POST"])
-# @require_bearer_token
+@require_bearer_token
 def upload_csv():
     """
     Upload and validate a CSV file.
