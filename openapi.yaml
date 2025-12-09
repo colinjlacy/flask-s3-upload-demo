@@ -29,10 +29,8 @@ paths:
   /upload:
     post:
       summary: Upload CSV file
-      description: Validate and upload a CSV file to S3
+      description: Validate and upload a CSV file to S3. Authentication is handled externally.
       operationId: uploadCsv
-      security:
-        - bearerAuth: []
       parameters:
         - name: file_type
           in: query
@@ -91,21 +89,6 @@ paths:
                   summary: Not a CSV file
                   value:
                     error: "File must be a CSV"
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                missingAuth:
-                  summary: Missing authorization header
-                  value:
-                    error: "Missing Authorization header"
-                invalidAuth:
-                  summary: Invalid authorization format
-                  value:
-                    error: "Invalid Authorization header format"
         '413':
           description: File too large
           content:
@@ -130,12 +113,6 @@ paths:
                 error: "S3 upload failed: Connection refused"
 
 components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      description: Bearer token authentication (validated externally)
-
   schemas:
     UploadSuccess:
       type: object

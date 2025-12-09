@@ -14,10 +14,3 @@ def client():
 def sample_csv_content():
     """Sample CSV content for testing."""
     return b"name,email,status\nJohn Doe,john@example.com,active\nJane Doe,jane@example.com,inactive"
-
-
-@pytest.fixture
-def auth_headers():
-    """Valid authorization headers."""
-    return {"Authorization": "Bearer test-token-123"}
-
