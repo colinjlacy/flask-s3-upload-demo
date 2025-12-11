@@ -1,4 +1,4 @@
-# CHG Prototype CSV to S3 Upload Service
+# Flask S3 Upload Demo Service
 
 Flask service that validates CSV files and uploads them to S3.
 
